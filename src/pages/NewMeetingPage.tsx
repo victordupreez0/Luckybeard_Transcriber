@@ -50,7 +50,7 @@ export function NewMeetingPage() {
 
   return (
     <section className="mx-auto max-w-3xl">
-      <h1 className="text-5xl tracking-tight">New meeting</h1>
+      <h1 className="text-4xl tracking-tight sm:text-5xl">New meeting</h1>
       <p className="mt-3 max-w-xl text-ink-soft">
         Paste a transcript or drop in a .txt, .vtt or .md file. It’s saved before anything is analysed, so it can’t get lost.
       </p>

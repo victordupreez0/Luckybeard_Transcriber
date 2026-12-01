@@ -16,7 +16,7 @@ export function MeetingsPage() {
   return (
     <section>
       <header className="mb-10">
-        <h1 className="text-5xl tracking-tight">Meetings</h1>
+        <h1 className="text-4xl tracking-tight sm:text-5xl">Meetings</h1>
         {meetings.length > 0 && (
           <p className="mt-3 text-ink-soft">
             {plural(meetings.length, 'meeting')} · {plural(open.length, 'open item')}
