@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
+import { MeetingDetailPage } from './pages/MeetingDetailPage'
 import { MeetingsPage } from './pages/MeetingsPage'
 import { NewMeetingPage } from './pages/NewMeetingPage'
 
@@ -22,7 +23,7 @@ export default function App() {
       <Route element={<AppShell />}>
         <Route path="/meetings" element={<MeetingsPage />} />
         <Route path="/meetings/new" element={<NewMeetingPage />} />
-        <Route path="/meetings/:id" element={<Placeholder title="Meeting" />} />
+        <Route path="/meetings/:id" element={<MeetingDetailPage />} />
         <Route path="/items" element={<Placeholder title="Open items" />} />
         <Route path="/settings" element={<Placeholder title="Settings" />} />
       </Route>
