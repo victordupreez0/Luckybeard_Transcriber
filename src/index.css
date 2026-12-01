@@ -36,6 +36,15 @@
     font-variation-settings: "SOFT" 100, "WONK" 1;
   }
 
+  /* Ruled notebook paper: horizontal lines every 1.75rem (matches leading-7)
+     plus the red margin rule. "local" makes the lines scroll with the text. */
+  .ruled-paper {
+    background-image:
+      linear-gradient(to right, transparent 3rem, color-mix(in srgb, var(--color-margin) 55%, transparent) 3rem, transparent calc(3rem + 1px)),
+      repeating-linear-gradient(to bottom, transparent 0 calc(1.75rem - 1px), var(--color-rule) calc(1.75rem - 1px) 1.75rem);
+    background-attachment: local;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-margin);
     outline-offset: 2px;

@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
+import { MeetingsPage } from './pages/MeetingsPage'
+import { NewMeetingPage } from './pages/NewMeetingPage'
 
 // Prototype stage: screens not built yet render a placeholder.
 function Placeholder({ title }: { title: string }) {
@@ -18,8 +20,8 @@ export default function App() {
       <Route path="/register" element={<Placeholder title="Create account" />} />
 
       <Route element={<AppShell />}>
-        <Route path="/meetings" element={<Placeholder title="Meetings" />} />
-        <Route path="/meetings/new" element={<Placeholder title="New meeting" />} />
+        <Route path="/meetings" element={<MeetingsPage />} />
+        <Route path="/meetings/new" element={<NewMeetingPage />} />
         <Route path="/meetings/:id" element={<Placeholder title="Meeting" />} />
         <Route path="/items" element={<Placeholder title="Open items" />} />
         <Route path="/settings" element={<Placeholder title="Settings" />} />
