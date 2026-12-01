@@ -1,3 +1,31 @@
+import { Navigate, Route, Routes } from 'react-router'
+import { AppShell } from './components/AppShell'
+
+// Prototype stage: screens not built yet render a placeholder.
+function Placeholder({ title }: { title: string }) {
+  return (
+    <section>
+      <h1 className="text-4xl">{title}</h1>
+      <p className="mt-2 text-ink-soft">This screen is next.</p>
+    </section>
+  )
+}
+
 export default function App() {
-  return <main className="p-8">Grounded Notes</main>
+  return (
+    <Routes>
+      <Route path="/login" element={<Placeholder title="Log in" />} />
+      <Route path="/register" element={<Placeholder title="Create account" />} />
+
+      <Route element={<AppShell />}>
+        <Route path="/meetings" element={<Placeholder title="Meetings" />} />
+        <Route path="/meetings/new" element={<Placeholder title="New meeting" />} />
+        <Route path="/meetings/:id" element={<Placeholder title="Meeting" />} />
+        <Route path="/items" element={<Placeholder title="Open items" />} />
+        <Route path="/settings" element={<Placeholder title="Settings" />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/meetings" replace />} />
+    </Routes>
+  )
 }

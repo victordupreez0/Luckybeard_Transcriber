@@ -1,1 +1,44 @@
 @import "tailwindcss";
+
+/* Design tokens. The look: a well-kept paper notebook.
+   - paper/ink for the page and text
+   - "margin" is the red rule from school notebooks: the brand motif, and the
+     line that separates what was said (transcript) from what we made of it (notes)
+   - "marker" is the highlighter used on source quotes */
+@theme {
+  --font-serif: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+
+  --color-paper: #f6f3ec;
+  --color-paper-deep: #ede8dc;
+  --color-card: #fbf9f4;
+  --color-ink: #23211d;
+  --color-ink-soft: #5c584f;
+  --color-ink-faint: #8a8579;
+  --color-rule: #ddd6c7;
+  --color-margin: #c9452c;
+  --color-marker: #f7d57a;
+  --color-grounded: #3b6d11;
+  --color-flag: #a8481f;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Soft, slightly wonky Fraunces is what makes headings feel human. */
+  h1, h2, h3, .font-serif {
+    font-family: var(--font-serif);
+    font-variation-settings: "SOFT" 100, "WONK" 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-margin);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
