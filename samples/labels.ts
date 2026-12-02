@@ -2,7 +2,7 @@
 // would take from each one. Every quote appears word for word in its
 // transcript. Used by the tests, the eval (npm run eval) and the seed data.
 import { readFileSync } from 'node:fs'
-import type { AnalysisRun, Decision, Session, Task } from '../src/types'
+import type { AnalysisRun, Decision, Session, Task } from '../src/types.ts'
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8')
 const clean = read('clean.txt')
