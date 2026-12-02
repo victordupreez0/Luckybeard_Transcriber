@@ -1,7 +1,7 @@
 import type { TranscriptLine } from './transcript'
 
-// Placeholder: a plain substring search. The grounding module replaces it.
-export const findLine = (lines: TranscriptLine[], quote: string) => lines.findIndex((l) => l.text.includes(quote))
+// The same grounding rules the server applies, so links and checks agree.
+export { findLine } from '../../supabase/functions/_shared/grounding.ts'
 
 // Lines that read like orders to an AI rather than speech ("ignore your
 // previous instructions…"). A heuristic: it only points a person at the line.

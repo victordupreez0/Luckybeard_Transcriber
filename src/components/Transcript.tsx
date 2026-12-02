@@ -44,9 +44,13 @@ export function Transcript(props: {
 // Marks every source quote in a line. Clicking a quote jumps to its note.
 function Highlighted(props: { text: string; sources: Source[]; activeKey: string | null; onQuote: (key: string) => void }) {
   const { text } = props
+  // Quotes are matched loosely (case, punctuation), so when the exact text
+  // isn't in the line, the whole line is marked instead.
   const ranges = props.sources
-    .map((s) => ({ ...s, start: text.indexOf(s.quote) }))
-    .filter((r) => r.start >= 0)
+    .map((s) => {
+      const start = text.indexOf(s.quote)
+      return start >= 0 ? { ...s, start, end: start + s.quote.length } : { ...s, start: 0, end: text.length }
+    })
     .sort((a, b) => a.start - b.start)
 
   const parts: React.ReactNode[] = []
@@ -68,10 +72,10 @@ function Highlighted(props: { text: string; sources: Source[]; activeKey: string
           props.activeKey === r.key ? 'highlight-picked' : props.activeKey ? 'highlight-dim' : 'highlight'
         }`}
       >
-        {text.slice(r.start, r.start + r.quote.length)}
+        {text.slice(r.start, r.end)}
       </mark>,
     )
-    cursor = r.start + r.quote.length
+    cursor = r.end
   }
   parts.push(text.slice(cursor))
   return <>{parts}</>
