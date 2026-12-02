@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { sessions } from '../../../src/mocks/data'
+import { sessions } from '../../../samples/labels'
 import { AiError, analyseTranscript, extractJson } from './ai.ts'
 
 const brightwater = sessions.find((s) => s.id === 's-brightwater')!

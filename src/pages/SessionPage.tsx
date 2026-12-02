@@ -9,7 +9,7 @@ import { Transcript, type Source } from '../components/Transcript'
 import { KIND_LABELS, formatLongDate, plural } from '../lib/format'
 import { findLine, linesAimedAtAI } from '../lib/checks'
 import { parseTranscript } from '../lib/transcript'
-import { addTask, analyse, deleteDecision, updateDecision, updateSession, useStore } from '../mocks/store'
+import { addTask, analyse, deleteDecision, updateDecision, updateSession, useStore } from '../lib/store'
 import type { Decision, Session } from '../types'
 
 // Keyed by id so local state resets when moving between sessions.
@@ -287,7 +287,7 @@ function NotFound() {
         <Icon name="lock" className="size-6" />
       </span>
       <h1 className="mt-5 text-2xl">Session not found</h1>
-      <p className="mt-2 text-ink-soft">It may have been deleted, or you haven’t been invited to it.</p>
+      <p className="mt-2 text-ink-soft">It may have been deleted, or it belongs to someone else.</p>
       <Link to="/" className="btn btn-secondary mt-6">Back to your sessions</Link>
     </section>
   )

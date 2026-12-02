@@ -5,7 +5,6 @@ import { Icon } from '../components/Icon'
 import { Avatar } from '../components/People'
 import { useMe } from '../lib/auth'
 import { supabase } from '../lib/supabase'
-import { createFeed, revokeFeed, useStore, wait } from '../mocks/store'
 
 export function SettingsPage() {
   const me = useMe()
@@ -38,7 +37,9 @@ export function SettingsPage() {
 
 
 function CalendarFeed() {
-  const { feedToken } = useStore()
+  const [feedToken, setFeedToken] = useState<string | null>(null) // wired to the database in the calendar feed slice
+  const createFeed = () => setFeedToken(crypto.randomUUID().replaceAll('-', ''))
+  const revokeFeed = () => setFeedToken(null)
   const [copied, setCopied] = useState(false)
   const url = feedToken && `https://your-project.supabase.co/functions/v1/calendar-feed?token=${feedToken}`
 
@@ -93,7 +94,7 @@ function DeleteAccount() {
     if (deleting) return
     if (confirm.trim() !== 'DELETE') return setError('Type DELETE to confirm')
     setDeleting(true)
-    await wait(800) // stands in for the delete-account function
+    await new Promise((resolve) => setTimeout(resolve, 800)) // stands in until the delete-account function lands
     navigate('/login?deleted')
   }
 

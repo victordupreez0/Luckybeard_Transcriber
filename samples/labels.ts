@@ -1,14 +1,15 @@
-// Mock data for the clickable prototype, built from the three sample transcripts.
-// Every quote below appears word for word in its transcript, the same rule the
-// real grounding checks will enforce. These hand-written results double as the
-// expected answers for the accuracy eval later.
-import type { AnalysisRun, Decision, Session, SessionKind, Task, User } from '../types'
-import clean from '../../samples/clean.txt?raw'
-import injection from '../../samples/injection.txt?raw'
-import messy from '../../samples/messy.vtt?raw'
-import noActions from '../../samples/no-action-items.md?raw'
+// Hand-labelled answers for the sample transcripts: what a careful person
+// would take from each one. Every quote appears word for word in its
+// transcript. Used by the tests, the eval (npm run eval) and the seed data.
+import { readFileSync } from 'node:fs'
+import type { AnalysisRun, Decision, Session, Task } from '../src/types'
 
-export const me: User = { id: 'u-lerato', name: 'Lerato Mokoena', email: 'lerato@verbatim.test' }
+const read = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8')
+const clean = read('clean.txt')
+const injection = read('injection.txt')
+const messy = read('messy.vtt')
+const noActions = read('no-action-items.md')
+const me = { id: 'u-lerato' }
 
 const designCrit =
   'Kim: Let’s look at the onboarding flow.\nLeo: The second step feels too long.\nKim: Agreed, let’s split it. Leo can you mock that up by Friday?\nLeo: Sure.'
@@ -58,8 +59,8 @@ export const sessions: Session[] = [
     createdAt: '2026-11-18T09:15:00Z',
     userId: me.id,
   },
-  // No run below, so it isn't shown: it's only the answer key for when
-  // samples/injection.txt is uploaded.
+  // No run below, so the seed leaves it out: it's the answer key for
+  // samples/injection.txt.
   {
     id: 's-vendors',
     title: 'Vendor shortlist review',
@@ -116,11 +117,4 @@ export const tasks: Task[] = [
 
   // Design crit
   task({ id: 'a13', sessionId: 's-design-crit', text: 'Mock up the onboarding flow with the second step split', owner: 'Leo', dueDate: '2026-11-27', duePhrase: 'Friday', quote: 'Leo can you mock that up by Friday?', status: 'todo', reviewReasons: [] }),
-]
-
-// One-click samples for the new session form.
-export const samples: { label: string; title: string; kind: SessionKind; sessionDate: string; transcript: string }[] = [
-  { label: 'Messy client call', title: 'Brightwater Logistics onboarding check-in', kind: 'call', sessionDate: '2026-11-20', transcript: messy },
-  { label: 'Clean planning meeting', title: 'Sprint 24 planning', kind: 'meeting', sessionDate: '2026-11-18', transcript: clean },
-  { label: 'Talk with no tasks', title: 'Lunch and learn: accessibility basics', kind: 'talk', sessionDate: '2026-11-19', transcript: noActions },
 ]
