@@ -1,1 +1,86 @@
 @import "tailwindcss";
+
+/* Design tokens. A clean, modern take on a notebook:
+   - paper/ink for the page and text
+   - "margin" is the red accent from notebook margins: focus rings and errors
+   - "marker" is the highlighter used on source quotes */
+@theme {
+  --font-serif: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+
+  --color-paper: #f6f5f1;
+  --color-paper-deep: #eceae3;
+  --color-card: #ffffff;
+  --color-ink: #1b1a17;
+  --color-ink-soft: #57534b;
+  --color-ink-faint: #767166;
+  --color-rule: #e6e2d9;
+  --color-margin: #c93d24;
+  --color-marker: #fcd96b;
+  --color-pick: #ffb86b; /* the selected quote and its note, so the pair stands out */
+  --color-pick-ring: #e07b1a;
+  --color-grounded: #2b7449;
+  --color-flag: #b0501a;
+
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html {
+    background:
+      radial-gradient(1200px 420px at 50% -120px, #fff 0%, transparent 70%) no-repeat,
+      var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Headings are plain Inter. The serif is kept for the transcript itself,
+     so "what was said" reads differently from the app around it. */
+  h1, h2, h3 {
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .font-serif {
+    font-family: var(--font-serif);
+    font-variation-settings: "SOFT" 50, "opsz" 14;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-margin);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation: none !important; transition: none !important; }
+  }
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-rule bg-card shadow-[0_1px_2px_rgb(27_26_23/0.04),0_8px_24px_-12px_rgb(27_26_23/0.08)]; }
+
+  .btn { @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition active:scale-[0.98] aria-busy:cursor-wait aria-busy:opacity-70; }
+  .btn-primary { @apply bg-ink text-card hover:bg-ink/85; }
+  .btn-secondary { @apply border border-rule bg-card text-ink hover:border-ink-faint/60; }
+  .btn-ghost { @apply text-ink-soft hover:bg-paper-deep hover:text-ink; }
+  .btn-danger { @apply bg-flag text-card hover:bg-flag/90; }
+  .btn-icon { @apply inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-faint transition hover:bg-paper-deep hover:text-ink; }
+
+  .input { @apply w-full rounded-xl border border-rule bg-card px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-ink-faint focus:border-ink/40 focus:ring-4 focus:ring-ink/5 aria-invalid:border-flag; }
+  .label { @apply mb-1.5 block text-sm font-medium; }
+
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-rule bg-card px-3 py-1.5 text-sm text-ink-soft transition hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card; }
+  .badge { @apply inline-flex items-center rounded-full bg-paper-deep px-2.5 py-0.5 text-xs font-medium text-ink-soft; }
+
+  /* A highlighter stroke across the lower half of the text. */
+  .highlight { background: linear-gradient(transparent 52%, color-mix(in srgb, var(--color-marker) 80%, transparent) 52%); }
+  /* While something is selected, the other quotes fade back. */
+  .highlight-dim { background: linear-gradient(transparent 52%, color-mix(in srgb, var(--color-marker) 30%, transparent) 52%); }
+  .highlight-picked { @apply bg-pick shadow-[0_0_0_2px_var(--color-pick-ring)]; }
+}
