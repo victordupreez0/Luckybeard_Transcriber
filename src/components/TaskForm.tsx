@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { taskSchema } from '../lib/schemas'
-import type { TaskFields } from '../mocks/store'
+import type { TaskFields } from '../lib/store'
 import type { Task, TaskStatus } from '../types'
 import { Icon } from './Icon'
 

@@ -5,7 +5,7 @@ import { Segmented } from '../components/Segmented'
 import { TaskRow } from '../components/TaskRow'
 import { KIND_LABELS, formatDayNumber, formatMonth, plural, todayISO } from '../lib/format'
 import { NO_OWNER, groupTasks, isOverdue, matchesFilters, type TaskFilters } from '../lib/tasks'
-import { useStore } from '../mocks/store'
+import { useStore } from '../lib/store'
 import type { Session, SessionKind } from '../types'
 
 // Home: every session you've added, and every task from them, one toggle apart.
