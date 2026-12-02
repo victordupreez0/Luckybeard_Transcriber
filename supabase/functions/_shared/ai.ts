@@ -3,7 +3,7 @@
 // Nothing here touches the database, so it can be tested with a fake fetch
 // and reused by the eval script.
 import { z } from 'zod'
-import { groundTask, type GroundedTask } from './grounding.ts'
+import { groundTask, type AiTask, type GroundedTask } from './grounding.ts'
 
 // Free models change often, so the list can be overridden with the
 // OPENROUTER_MODELS secret. openrouter/free picks any free model as a last resort.
@@ -61,8 +61,10 @@ const MESSAGES: Record<AiErrorKind, string> = {
 }
 
 export class AiError extends Error {
-  constructor(readonly kind: AiErrorKind, detail = '') {
+  readonly kind: AiErrorKind
+  constructor(kind: AiErrorKind, detail = '') {
     super(`${kind}${detail ? `: ${detail}` : ''}`)
+    this.kind = kind
   }
   get userMessage() { return MESSAGES[this.kind] }
 }
@@ -146,6 +148,7 @@ export interface Analysis {
   summary: string
   decisions: z.infer<typeof notesSchema>['decisions']
   tasks: GroundedTask[]
+  rawTasks: AiTask[] // as the AI returned them, before the checks (for the eval)
   models: string[]
 }
 
@@ -164,6 +167,7 @@ export async function analyseTranscript(
     summary: notes.data.summary,
     decisions: notes.data.decisions,
     tasks: found.data.tasks.map((t) => groundTask(t, input.transcript, input.sessionDate)),
+    rawTasks: found.data.tasks,
     models: [...new Set([notes.model, found.model])],
   }
 }
