@@ -465,6 +465,12 @@
     // },
   },
 
+  // Calendar apps fetch the feed without a Supabase login; its own secret
+  // token in the URL is the credential instead.
+  "functions": {
+    "calendar-feed": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
