@@ -95,6 +95,21 @@ describe('server-side validation', () => {
   })
 })
 
+describe('soft delete', () => {
+  it('cuts off a deleted user’s data at once, even with a valid token, and keeps the data', async () => {
+    const C = '00000000-0000-4000-8000-00000000000c'
+    await createUser(db, C, 'c@test.dev', 'Chen')
+    await asUser(db, C, (tx) => tx.query(`insert into public.sessions (title, session_date, transcript) values ('C''s', '2026-11-20', 'x')`))
+    const visible = () => asUser(db, C, async (tx) => (await tx.query('select id from public.sessions')).rows.length)
+    expect(await visible()).toBe(1)
+
+    await db.query('update public.profiles set deleted_at = now() where id = $1', [C]) // what delete-account does
+    expect(await visible()).toBe(0)
+    const kept = await db.query('select id from public.sessions where user_id = $1', [C])
+    expect(kept.rows).toHaveLength(1)
+  })
+})
+
 describe('seed', () => {
   it('loads, and each demo user sees only their own sessions', async () => {
     const seeded = await freshDb({ seed: true })
