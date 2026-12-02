@@ -1,10 +1,31 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Field } from '../components/Field'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
+import { authErrorMessage } from '../lib/auth'
 import { errorProps, firstErrors, loginSchema, registerSchema } from '../lib/schemas'
-import { wait } from '../mocks/store'
+import { supabase } from '../lib/supabase'
+
+// What the server said: an error to show, a notice to show, or nothing (signed in).
+type Outcome = { error?: string; notice?: string }
+
+async function logIn(values: Record<string, string>): Promise<Outcome> {
+  const { error } = await supabase.auth.signInWithPassword({ email: values.email, password: values.password })
+  return error ? { error: authErrorMessage(error) } : {}
+}
+
+async function register(values: Record<string, string>): Promise<Outcome> {
+  const { data, error } = await supabase.auth.signUp({
+    email: values.email,
+    password: values.password,
+    options: { data: { display_name: values.name } }, // copied into profiles by a trigger
+  })
+  if (error) return { error: authErrorMessage(error) }
+  // With email confirmation on, Supabase creates the user but no session yet.
+  if (!data.session) return { notice: 'Check your inbox: we sent you a link to confirm your email.' }
+  return {}
+}
 
 export function LoginPage() {
   const [params] = useSearchParams()
@@ -17,6 +38,7 @@ export function LoginPage() {
       )}
       <AuthForm
         schema={loginSchema}
+        action={logIn}
         submitLabel="Log in"
         busyLabel="Logging in…"
         fields={[
@@ -33,6 +55,7 @@ export function RegisterPage() {
     <AuthLayout title="Create your account" subtitle={<>Already have one? <Link to="/login" className="font-medium text-ink underline underline-offset-4">Log in</Link></>}>
       <AuthForm
         schema={registerSchema}
+        action={register}
         submitLabel="Create account"
         busyLabel="Creating account…"
         fields={[
@@ -49,11 +72,19 @@ interface FieldSpec { name: string; label: string; type?: string; autoComplete: 
 
 // Shared by login and register: inline errors per field, one form-level
 // error for the server's answer, and no double submission.
-function AuthForm(props: { schema: typeof loginSchema | typeof registerSchema; fields: FieldSpec[]; submitLabel: string; busyLabel: string }) {
+function AuthForm(props: {
+  schema: typeof loginSchema | typeof registerSchema
+  action: (values: Record<string, string>) => Promise<Outcome>
+  fields: FieldSpec[]
+  submitLabel: string
+  busyLabel: string
+}) {
   const navigate = useNavigate()
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
   const [values, setValues] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({})
   const [formError, setFormError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function onSubmit(event: FormEvent) {
@@ -64,18 +95,18 @@ function AuthForm(props: { schema: typeof loginSchema | typeof registerSchema; f
 
     setSubmitting(true)
     setFormError(null)
-    try {
-      await wait(700) // stands in for the Supabase auth call
-      navigate('/')
-    } catch {
-      setFormError('Something went wrong. Try again.')
-      setSubmitting(false)
-    }
+    setNotice(null)
+    const outcome = await props.action(result.data).catch(() => ({ error: 'Something went wrong. Check your connection and try again.' }) as Outcome)
+    setSubmitting(false)
+    if (outcome.error) return setFormError(outcome.error)
+    if (outcome.notice) return setNotice(outcome.notice)
+    navigate(from, { replace: true })
   }
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {formError && <p role="alert" className="rounded-xl bg-flag/10 px-4 py-3 text-sm text-flag">{formError}</p>}
+      {notice && <p role="status" className="rounded-xl border border-rule bg-paper px-4 py-3 text-sm text-ink-soft">{notice}</p>}
       {props.fields.map((f) => (
         <Field key={f.name} label={f.label} htmlFor={f.name} error={errors[f.name]} hint={f.hint}>
           <input

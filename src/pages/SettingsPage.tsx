@@ -3,10 +3,20 @@ import { useNavigate } from 'react-router'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { Avatar } from '../components/People'
-import { createFeed, me, revokeFeed, useStore, wait } from '../mocks/store'
+import { useMe } from '../lib/auth'
+import { supabase } from '../lib/supabase'
+import { createFeed, revokeFeed, useStore, wait } from '../mocks/store'
 
 export function SettingsPage() {
-  const navigate = useNavigate()
+  const me = useMe()
+  const [signingOut, setSigningOut] = useState(false)
+
+  // Signing out clears the session; the route guard then shows the login screen.
+  async function logOut() {
+    setSigningOut(true)
+    await supabase.auth.signOut()
+  }
+
   return (
     <div className="mx-auto max-w-3xl animate-rise space-y-6">
       <h1 className="text-2xl sm:text-3xl">Settings</h1>
@@ -17,7 +27,7 @@ export function SettingsPage() {
           <p className="font-semibold">{me.name}</p>
           <p className="text-ink-soft">{me.email}</p>
         </div>
-        <button type="button" onClick={() => navigate('/login')} className="btn btn-secondary"><Icon name="logout" />Log out</button>
+        <button type="button" onClick={logOut} aria-busy={signingOut} className="btn btn-secondary"><Icon name="logout" />{signingOut ? 'Logging out…' : 'Log out'}</button>
       </section>
 
       <CalendarFeed />
