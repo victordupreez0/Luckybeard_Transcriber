@@ -1,0 +1,11 @@
+// The browser calls functions from another origin, so they answer CORS.
+// Allowing any origin is safe here: requests are authorised by the bearer
+// token in the Authorization header, never by cookies.
+export const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+}
+
+export const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
