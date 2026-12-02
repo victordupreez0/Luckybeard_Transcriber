@@ -4,8 +4,8 @@ import { Field } from '../components/Field'
 import { Icon } from '../components/Icon'
 import { KIND_LABELS, todayISO } from '../lib/format'
 import { MAX_FILE_BYTES, SESSION_KINDS, TRANSCRIPT_EXTENSIONS, errorProps, firstErrors, newSessionSchema } from '../lib/schemas'
-import { samples } from '../mocks/data'
-import { createSession } from '../mocks/store'
+import { samples } from '../lib/samples'
+import { createSession } from '../lib/store'
 import type { SessionKind } from '../types'
 
 export function NewSessionPage() {
@@ -18,6 +18,7 @@ export function NewSessionPage() {
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({})
   const [dragging, setDragging] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const clearError = (field: string) => setErrors((e) => ({ ...e, [field]: undefined }))
 
@@ -48,8 +49,14 @@ export function NewSessionPage() {
     if (!result.success) return setErrors(firstErrors(result.error))
 
     setSubmitting(true)
-    const session = await createSession(result.data)
-    navigate(`/sessions/${session.id}`)
+    setSaveError(null)
+    try {
+      const session = await createSession(result.data)
+      navigate(`/sessions/${session.id}`)
+    } catch (error) {
+      setSaveError((error as Error).message) // what was typed stays in the form
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -69,6 +76,7 @@ export function NewSessionPage() {
       </div>
 
       <form onSubmit={onSubmit} noValidate className="card mt-6 space-y-6 p-5 sm:p-7">
+        {saveError && <p role="alert" className="rounded-xl bg-flag/10 px-4 py-3 text-sm text-flag">{saveError}</p>}
         <Field label="Title" htmlFor="title" error={errors.title}>
           <input
             id="title"
