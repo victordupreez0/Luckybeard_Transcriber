@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sessions, tasks } from '../../../src/mocks/data'
+import { sessions, tasks } from '../../../samples/labels'
 import { checkOwner, findLine, groundTask, isGrounded, resolveDue } from './grounding.ts'
 
 const transcriptOf = (id: string) => sessions.find((s) => s.id === id)!.transcript
