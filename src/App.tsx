@@ -1,34 +1,25 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
-import { MeetingDetailPage } from './pages/MeetingDetailPage'
-import { MeetingsPage } from './pages/MeetingsPage'
-import { NewMeetingPage } from './pages/NewMeetingPage'
-
-// Prototype stage: screens not built yet render a placeholder.
-function Placeholder({ title }: { title: string }) {
-  return (
-    <section>
-      <h1 className="text-4xl">{title}</h1>
-      <p className="mt-2 text-ink-soft">This screen is next.</p>
-    </section>
-  )
-}
+import { LoginPage, RegisterPage } from './pages/AuthPages'
+import { NewSessionPage } from './pages/NewSessionPage'
+import { SessionPage } from './pages/SessionPage'
+import { SessionsPage } from './pages/SessionsPage'
+import { SettingsPage } from './pages/SettingsPage'
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Placeholder title="Log in" />} />
-      <Route path="/register" element={<Placeholder title="Create account" />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
 
       <Route element={<AppShell />}>
-        <Route path="/meetings" element={<MeetingsPage />} />
-        <Route path="/meetings/new" element={<NewMeetingPage />} />
-        <Route path="/meetings/:id" element={<MeetingDetailPage />} />
-        <Route path="/items" element={<Placeholder title="Open items" />} />
-        <Route path="/settings" element={<Placeholder title="Settings" />} />
+        <Route path="/" element={<SessionsPage />} />
+        <Route path="/sessions/new" element={<NewSessionPage />} />
+        <Route path="/sessions/:id" element={<SessionPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/meetings" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
