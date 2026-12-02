@@ -1,10 +1,11 @@
 import { Link, Outlet } from 'react-router'
-import { me } from '../mocks/store'
+import { useMe } from '../lib/auth'
 import { Icon } from './Icon'
 import { Logo } from './Logo'
 import { Avatar } from './People'
 
 export function AppShell() {
+  const me = useMe()
   return (
     <div className="min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">
