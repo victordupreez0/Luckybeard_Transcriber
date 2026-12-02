@@ -59,6 +59,13 @@ describe('row level security', () => {
     ).rejects.toThrow(/row-level security/)
   })
 
+  it('keeps calendar feed tokens private and stored only as a hash', async () => {
+    await asUser(db, A, (tx) => tx.query(`insert into public.feed_tokens (token_hash) values ($1)`, ['a'.repeat(64)]))
+    const seenByB = await asUser(db, B, (tx) => tx.query('select * from public.feed_tokens'))
+    expect(seenByB.rows).toEqual([])
+    await expect(asUser(db, A, (tx) => tx.query(`update public.feed_tokens set token_hash = 'plain-token'`))).rejects.toThrow(/check constraint/)
+  })
+
   it('gives signed-out requests nothing', async () => {
     await expect(
       db.transaction(async (tx) => {
