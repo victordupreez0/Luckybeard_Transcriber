@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { Avatar } from '../components/People'
+import { sha256Hex } from '../../supabase/functions/_shared/ics.ts'
 import { useMe } from '../lib/auth'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 
 export function SettingsPage() {
@@ -36,12 +38,50 @@ export function SettingsPage() {
 }
 
 
+// A random 32-byte token, as URL-safe text (43 characters).
+function newToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
 function CalendarFeed() {
-  const [feedToken, setFeedToken] = useState<string | null>(null) // wired to the database in the calendar feed slice
-  const createFeed = () => setFeedToken(crypto.randomUUID().replaceAll('-', ''))
-  const revokeFeed = () => setFeedToken(null)
+  const me = useMe()
+  const [status, setStatus] = useState<'loading' | 'none' | 'active' | 'error'>('loading')
+  const [createdAt, setCreatedAt] = useState<string | null>(null)
+  const [url, setUrl] = useState<string | null>(null) // only known right after creating it
+  const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-  const url = feedToken && `https://your-project.supabase.co/functions/v1/calendar-feed?token=${feedToken}`
+
+  useEffect(() => {
+    supabase.from('feed_tokens').select('created_at').maybeSingle().then(({ data, error }) => {
+      if (error) return setStatus('error')
+      setCreatedAt(data?.created_at ?? null)
+      setStatus(data ? 'active' : 'none')
+    })
+  }, [])
+
+  // The token goes into the link; only its hash goes into the database.
+  // A new link replaces the old one, which stops working.
+  async function create() {
+    setBusy(true)
+    const token = newToken()
+    const now = new Date().toISOString()
+    const { error } = await supabase.from('feed_tokens').upsert({ user_id: me.id, token_hash: await sha256Hex(token), created_at: now })
+    setBusy(false)
+    if (error) return setStatus('error')
+    setUrl(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/calendar-feed?token=${token}`)
+    setCreatedAt(now)
+    setStatus('active')
+  }
+
+  async function revoke() {
+    setBusy(true)
+    const { error } = await supabase.from('feed_tokens').delete().eq('user_id', me.id)
+    setBusy(false)
+    if (error) return setStatus('error')
+    setUrl(null)
+    setStatus('none')
+  }
 
   async function copy() {
     if (!url) return
@@ -60,7 +100,10 @@ function CalendarFeed() {
             Subscribe to your tasks’ due dates in Google Calendar, Outlook or Apple Calendar. It updates as you edit tasks.
           </p>
 
-          {url ? (
+          {status === 'loading' && <p className="mt-5 text-sm text-ink-faint" role="status">Checking for a feed link…</p>}
+          {status === 'error' && <p className="mt-5 text-sm text-flag" role="alert">Couldn’t reach the server. Refresh and try again.</p>}
+
+          {status === 'active' && url && (
             <div className="mt-5 space-y-3">
               <div className="flex gap-2">
                 <label htmlFor="feed-url" className="sr-only">Feed address</label>
@@ -71,10 +114,24 @@ function CalendarFeed() {
                 Treat it like a password: anyone with this address can see your due tasks. Only a hash is stored,
                 so it can’t be shown again once you leave this page.
               </p>
-              <button type="button" onClick={revokeFeed} className="btn px-0 text-flag hover:underline">Revoke this link</button>
             </div>
-          ) : (
-            <button type="button" onClick={createFeed} className="btn btn-primary mt-5"><Icon name="plus" />Create feed link</button>
+          )}
+
+          {status === 'active' && !url && createdAt && (
+            <p className="mt-5 text-sm text-ink-soft">
+              A feed link is active, created {formatDate(createdAt)}. It can’t be shown again: replace it to get a new one.
+            </p>
+          )}
+
+          {status === 'active' && (
+            <div className="mt-3 flex flex-wrap gap-4">
+              {!url && <button type="button" onClick={create} disabled={busy} className="btn btn-secondary"><Icon name="refresh" />Replace link</button>}
+              <button type="button" onClick={revoke} disabled={busy} className="btn px-0 text-flag hover:underline">Revoke this link</button>
+            </div>
+          )}
+
+          {status === 'none' && (
+            <button type="button" onClick={create} disabled={busy} aria-busy={busy} className="btn btn-primary mt-5"><Icon name="plus" />{busy ? 'Creating…' : 'Create feed link'}</button>
           )}
         </div>
       </div>
