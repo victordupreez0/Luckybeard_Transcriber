@@ -94,8 +94,14 @@ function DeleteAccount() {
     if (deleting) return
     if (confirm.trim() !== 'DELETE') return setError('Type DELETE to confirm')
     setDeleting(true)
-    await new Promise((resolve) => setTimeout(resolve, 800)) // stands in until the delete-account function lands
-    navigate('/login?deleted')
+    const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' })
+    if (error) {
+      setDeleting(false)
+      return setError('Couldn’t delete your account. Check your connection and try again.')
+    }
+    // The server has already ended every session; this clears the local copy.
+    await supabase.auth.signOut({ scope: 'local' })
+    navigate('/login?deleted', { replace: true })
   }
 
   return (
