@@ -3,6 +3,9 @@
 > Paste a meeting transcript, get a summary, decisions and action items.
 > The AI does the reading. **The code checks every claim against the transcript** before you trust it.
 
+Written before building; updated afterwards where the build changed it. The app calls a
+transcript a *session* (meetings, calls, interviews, talks) and an action item a *task*.
+
 Structured around five questions: what users do, what gets stored, who sees what,
 what talks to the outside world, and what the smallest end-to-end version is.
 
@@ -12,13 +15,13 @@ what talks to the outside world, and what the smallest end-to-end version is.
 
 | Verb | Screen |
 |---|---|
-| Register, log in, log out, delete account | `/login`, `/register`, `/settings` |
-| Paste or upload (.txt/.vtt/.md) a transcript with a title and date | `/meetings/new` |
-| See the AI result, with each item's source quote | `/meetings/:id` |
-| Retry a failed analysis | `/meetings/:id` |
-| Edit summary, decisions, items (text, owner, due date, status); add, delete, tick off | `/meetings/:id` |
-| See all open items across meetings, filter by status / owner / overdue | `/items` |
-| See all meetings | `/meetings` |
+| Register, log in, log out, delete account, calendar feed link | `/login`, `/register`, `/settings` |
+| Paste or upload (.txt/.vtt/.md) a transcript with a title, kind and date | `/sessions/new` |
+| See the AI result, with each item's source quote | `/sessions/:id` |
+| Retry a failed analysis | `/sessions/:id` |
+| Edit summary, decisions, tasks (text, owner, due date, status); add, delete, tick off | `/sessions/:id` |
+| See all open tasks across sessions, filter by status / owner / overdue / needs review | `/?view=tasks` |
+| See all sessions | `/` |
 
 ## 2. What gets *stored*? (nouns → tables)
 
@@ -27,22 +30,26 @@ auth.users (Supabase owns this: email, bcrypt password hash)
    │ 1:1
 profiles        id (= auth.users.id), display_name, deleted_at
    │ 1:n
-meetings        id, user_id, title, meeting_date, transcript, summary, created_at
+sessions        id, user_id, title, kind, session_date, transcript, summary, created_at
    │ 1:n
-analysis_runs   id, meeting_id, user_id, status (pending|running|succeeded|failed),
-                model, error, created_at, finished_at
-decisions       id, meeting_id, user_id, text, quote, tentative, grounded
-action_items    id, meeting_id, user_id, text, owner, due_date, due_phrase,
-                quote, source_line, status (todo|in_progress|done),
-                needs_review, review_reasons[], origin (ai|manual)
+analysis_runs   id, session_id, user_id, status (running|succeeded|failed), stage,
+                model, error, started_at, finished_at
+decisions       id, session_id, user_id, text, quote, tentative
+tasks           id, session_id, user_id, text, owner, due_date, due_phrase,
+                quote, status (todo|in_progress|done), review_reasons[], origin (ai|manual)
+feed_tokens     user_id, token_hash, created_at          (calendar feed)
 ```
 
-**Why `user_id` on every table, not just `meetings`?** RLS policies become a one-liner
-(`user_id = auth.uid()`) with no joins. Trade-off: a little duplication. We guard it with an insert check
-that the parent meeting belongs to the same user.
+**Why `user_id` on every table, not just `sessions`?** RLS policies become a one-liner
+(`user_id = auth.uid()`) with no joins. Trade-off: a little duplication, guarded by a composite
+foreign key `(session_id, user_id) → sessions(id, user_id)`, so a child row can't belong to one
+user while hanging off another user's session.
 
-**Why is `summary` on `meetings` and not on the run?** The user edits it. The run is a log of what
-the AI did; the meeting is the user's current truth.
+**Why is `summary` on `sessions` and not on the run?** The user edits it. The run is a log of what
+the AI did; the session is the user's current truth.
+
+**Derived, not stored:** "needs review" is `review_reasons` being non-empty, and the source line is
+found from the quote when the page renders. A stored line number could go stale; this can't.
 
 ## 3. Who can see *what*? (security)
 
@@ -63,8 +70,8 @@ the AI did; the meeting is the user's current truth.
 **The analysis flow** (edge function `analyze`):
 
 ```
-1. Client saves meeting (transcript stored)   ← transcript can never be lost after this
-2. Client calls analyze(meeting_id) with the user's JWT
+1. Client saves session (transcript stored)   ← transcript can never be lost after this
+2. Client calls analyze(session_id) with the user's JWT
 3. Function inserts analysis_run (running)
 4. Loads transcript via RLS client → calls OpenRouter (fallback model list, timeout)
 5. Parse JSON → Zod validate → grounding checks → resolve dates
@@ -76,22 +83,23 @@ the AI did; the meeting is the user's current truth.
 |---|---|
 | OpenRouter slow / timeout | "Analysis timed out" + Retry |
 | 429 rate limit / out of budget | try next model in fallback list; then "AI busy, try again" + Retry |
-| Not JSON / fails Zod | "AI returned something unusable" + Retry. Raw output logged in the run, not saved as data |
-| Partially valid | valid sections saved, broken section flagged |
+| Not JSON / fails Zod | try the next model; then "AI returned something unusable" + Retry. Details go to the function log, never into the data |
+| One call works, the other fails | nothing saved: results are written in one transaction (`save_analysis`), so there's never half an analysis |
 | Valid but empty items | "No action items found": a **normal** state, not an error |
 
 ### The grounding checks (the core of the app)
 
-Pure functions in `supabase/functions/_shared/grounding.ts`, no imports, tested with Vitest.
+Pure functions in `supabase/functions/_shared/grounding.ts`, no imports, so the edge function,
+the browser and Vitest all run the same file.
 
 | Check | Rule | If it fails |
 |---|---|---|
-| `isGrounded(quote, transcript)` | normalised quote appears in the normalised transcript | item flagged `quote_not_found` |
-| `ownerInTranscript(owner, transcript)` | name appears in the transcript | owner set to blank, flag `owner_not_in_transcript` |
-| missing owner | AI returned none | flag `no_owner` |
+| `isGrounded(quote, transcript)` | normalised quote appears in the normalised transcript (whole words) | item flagged `quote_not_found` |
+| `checkOwner(owner, transcript)` | every word of the name appears in the transcript | owner set to blank, flag `owner_not_in_transcript` |
+| missing owner | AI returned none, or "someone" / "the team" | flag `no_owner` |
 | `resolveDue(phrase, meetingDate)` | "Wednesday" → next Wed after meeting; "23 November" → date; "next week" → **null** | flag `vague_date` |
 | `due_phrase` grounded | phrase must appear in the transcript too | date dropped, flag |
-| source line | index of the line containing the quote | used for click-to-jump |
+| `findLine(lines, quote)` | index of the line containing the quote | used for click-to-jump |
 
 **Known limit:** the checks guarantee results are *grounded*, not *correct*.
 A real quote with the wrong interpretation (e.g. Peter instead of Naledi) passes. That's why
@@ -113,7 +121,7 @@ Each slice works end to end before the next one starts.
 | 4 | `analyze` edge function + Zod schema + run states + retry |
 | 5 | **Grounding checks + date resolver + tests** |
 | 6 | Meeting detail: edit everything, source quote click-to-jump |
-| 7 | `/items` view with filters |
+| 7 | Tasks view with filters |
 | 8 | Soft-delete account |
 | 9 | Eval script: accuracy numbers on the 3 sample transcripts |
 | 10 | Calendar feed + shareable link (shared token mechanism) |
@@ -134,7 +142,7 @@ Each slice works end to end before the next one starts.
 | Two AI calls | "Summary + decisions in one call; action items get their own focused prompt because they're the hardest and most-checked part. One call mixes concerns; three triples the rate-limit risk on a free model." |
 | No streaming | "Streaming shows output before it's validated. The design is validate-then-show, so the UI shows real step-by-step progress of the run instead of raw tokens." |
 | Integration: live calendar feed | "A secret `.ics` URL any calendar app subscribes to. No OAuth, works with Google/Outlook/Apple. The token is random, stored hashed, revocable." |
-| Shareable link | "Read-only meeting page behind the same hashed, expiring, revocable token mechanism as the calendar feed: one security primitive, two features." |
+| Shareable link | Cut for time. The calendar feed's hashed, revocable token mechanism is ready to serve it. |
 
 ## Stretch goals
 
@@ -143,7 +151,7 @@ Each slice works end to end before the next one starts.
 | Source linking | In core: the grounding quote is the link |
 | Automated tests | Grounding, Zod (good/bad AI responses, AI mocked), cross-user isolation |
 | Integration | Live calendar feed |
-| Shareable link | Yes |
+| Shareable link | Cut for time (the first item on the cut list) |
 | Compare runs | If time: runs are already stored, show grounding stats per run |
 | Streaming | Deliberately skipped (see decisions) |
 | Docker | Skipped: hosted Supabase |
