@@ -6,6 +6,7 @@ Paste or upload a transcript (.txt, .vtt, .md) and Verbatim pulls out a summary,
 
 The honest claim: results are **grounded, not guaranteed correct**. A real quote read the wrong way still passes the checks, which is why everything is editable and flagged tasks are surfaced first.
 
+- **Live demo: https://verbatim-notes.pages.dev**. Log in with a demo user (below) or register your own account.
 - Design notes: [docs/DESIGN.md](docs/DESIGN.md)
 - Accuracy numbers: `npm run eval` scores the pipeline against hand-labelled samples and writes `docs/eval-results.md`
 
