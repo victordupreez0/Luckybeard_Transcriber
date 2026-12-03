@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import { useNavigate } from 'react-router'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
@@ -151,10 +152,12 @@ function DeleteAccount() {
     if (deleting) return
     if (confirm.trim() !== 'DELETE') return setError('Type DELETE to confirm')
     setDeleting(true)
-    const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' })
+    // The server checks the confirmation again; the form check is only for quick feedback.
+    const { error } = await supabase.functions.invoke('delete-account', { method: 'POST', body: { confirm: confirm.trim() } })
     if (error) {
       setDeleting(false)
-      return setError('Couldn’t delete your account. Check your connection and try again.')
+      const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null
+      return setError(typeof body?.error === 'string' ? body.error : 'Couldn’t delete your account. Check your connection and try again.')
     }
     // The server has already ended every session; this clears the local copy.
     await supabase.auth.signOut({ scope: 'local' })
