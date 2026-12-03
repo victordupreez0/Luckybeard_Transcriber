@@ -6,7 +6,7 @@
 // called, so whatever happens here, it can't be lost.
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
-import { AiError, DEFAULT_MODELS, analyseTranscript } from '../_shared/ai.ts'
+import { AiError, analyseTranscript, modelsFrom } from '../_shared/ai.ts'
 import { corsHeaders, json } from '../_shared/http.ts'
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     .eq('status', 'running')
     .lt('started_at', new Date(Date.now() - STALE_AFTER_MS).toISOString())
 
-  const models = Deno.env.get('OPENROUTER_MODELS')?.split(',').map((m) => m.trim()).filter(Boolean) ?? DEFAULT_MODELS
+  const models = modelsFrom(Deno.env.get('OPENROUTER_MODELS'))
   const { data: run, error } = await supabase
     .from('analysis_runs')
     .insert({ session_id: sessionId, stage: 'reading', model: models.join(', ').slice(0, 200) })

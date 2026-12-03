@@ -9,6 +9,12 @@ import { groundTask, type AiTask, type GroundedTask } from './grounding.ts'
 // OPENROUTER_MODELS secret. openrouter/free picks any free model as a last resort.
 export const DEFAULT_MODELS = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'google/gemma-4-31b-it:free', 'openrouter/free']
 
+// The OPENROUTER_MODELS setting as a list. Unset or blank means the defaults.
+export function modelsFrom(setting: string | undefined) {
+  const models = (setting ?? '').split(',').map((m) => m.trim()).filter(Boolean)
+  return models.length > 0 ? models : DEFAULT_MODELS
+}
+
 const text = (max: number) => z.string().trim().min(1).max(max)
 const optionalText = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null)
 
