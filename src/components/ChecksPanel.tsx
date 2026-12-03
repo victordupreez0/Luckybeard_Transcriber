@@ -53,7 +53,7 @@ export function ChecksPanel(props: Props) {
         />
         <Check
           ok={ownerRemoved.length === 0}
-          title={ownerRemoved.length ? `${plural(ownerRemoved.length, 'owner')} not in the transcript, removed` : `All ${plural(owned.length, 'owner')} are named in the transcript`}
+          title={ownerRemoved.length ? `${plural(ownerRemoved.length, 'owner')} not in the transcript, removed` : owned.length === 1 ? 'The owner is named in the transcript' : `All ${owned.length} owners are named in the transcript`}
           detail="The AI can’t assign a task to someone nobody mentioned."
           links={ownerRemoved.map(noteLink)}
         />

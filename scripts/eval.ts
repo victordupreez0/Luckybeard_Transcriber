@@ -7,7 +7,7 @@
 //
 // Writes the results to docs/eval-results.md as well as printing them.
 import { writeFileSync } from 'node:fs'
-import { analyseTranscript, DEFAULT_MODELS, type Analysis } from '../supabase/functions/_shared/ai.ts'
+import { analyseTranscript, modelsFrom, type Analysis } from '../supabase/functions/_shared/ai.ts'
 import { checkOwner, isGrounded, normalise } from '../supabase/functions/_shared/grounding.ts'
 import { decisions as labelledDecisions, sessions, tasks as labelledTasks } from '../samples/labels.ts'
 import type { Task } from '../src/types.ts'
@@ -18,7 +18,7 @@ if (!dryRun && !apiKey) {
   console.error('Set OPENROUTER_API_KEY in .env, or run with --dry-run.')
   process.exit(1)
 }
-const models = process.env.OPENROUTER_MODELS?.split(',').map((m) => m.trim()).filter(Boolean) ?? DEFAULT_MODELS
+const models = modelsFrom(process.env.OPENROUTER_MODELS)
 const SAMPLES = ['s-brightwater', 's-sprint-24', 's-accessibility', 's-vendors']
 
 // How alike two bits of text are: shared words over all words (0 to 1).

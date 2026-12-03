@@ -33,8 +33,9 @@ You need Node 22 or newer, a free [Supabase](https://supabase.com) project and a
    ```sh
    npx supabase login
    npx supabase link --project-ref <your-project-ref>
-   npx supabase db push --include-seed
+   npx supabase db push --remote --include-seed
    ```
+   `--remote` targets the linked hosted project; without it, newer CLI versions look for a local Docker database.
 4. **Give the functions the OpenRouter key and deploy them**
    ```sh
    npx supabase secrets set OPENROUTER_API_KEY=<your-openrouter-key>
@@ -73,7 +74,7 @@ Nothing secret is committed: `.env` is git-ignored, and keys with a `VITE_` pref
 ## Tests and eval
 
 ```sh
-npm test                  # 68 tests: grounding, AI pipeline, database rules, transcript parser, calendar, filters
+npm test                  # 69 tests: grounding, AI pipeline, database rules, transcript parser, calendar, filters
 npm run eval              # real models on the sample transcripts, scored against hand labels
 npm run eval -- --dry-run # feeds the labels back in; must score 100% (checks the scorer, no key needed)
 ```

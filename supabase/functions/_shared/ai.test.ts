@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sessions } from '../../../samples/labels'
-import { AiError, analyseTranscript, extractJson } from './ai.ts'
+import { AiError, DEFAULT_MODELS, analyseTranscript, extractJson, modelsFrom } from './ai.ts'
 
 const brightwater = sessions.find((s) => s.id === 's-brightwater')!
 const input = { transcript: brightwater.transcript, sessionDate: brightwater.sessionDate }
@@ -96,6 +96,15 @@ describe('analyseTranscript', () => {
   it('never saves a partial result: a failed second call fails the whole run', async () => {
     const { fetch } = fakeOpenRouter(ok(NOTES), { status: 500 }, { status: 500 })
     await expect(analyseTranscript(input, opts(fetch))).rejects.toMatchObject({ kind: 'unavailable' })
+  })
+})
+
+describe('modelsFrom', () => {
+  it('uses the defaults when the setting is missing or blank', () => {
+    expect(modelsFrom(undefined)).toEqual(DEFAULT_MODELS)
+    expect(modelsFrom('')).toEqual(DEFAULT_MODELS) // an empty OPENROUTER_MODELS= line in .env
+    expect(modelsFrom(' , ')).toEqual(DEFAULT_MODELS)
+    expect(modelsFrom('a/b:free, c/d')).toEqual(['a/b:free', 'c/d'])
   })
 })
 

@@ -60,6 +60,9 @@
   @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after { animation: none !important; transition: none !important; }
   }
+
+  /* Tailwind v4 no longer gives buttons a pointer cursor; bring it back. */
+  button:not(:disabled), [role='button'], summary, label:has(> input[type='file']) { cursor: pointer; }
 }
 
 @layer components {
