@@ -92,7 +92,11 @@ export async function load() {
   ])
   if (state.userId !== userId) return // signed out or switched user meanwhile
 
-  if (sessions.error || runs.error || decisions.error || tasks.error) return set(() => ({ status: 'error' }))
+  const error = sessions.error ?? runs.error ?? decisions.error ?? tasks.error
+  if (error) {
+    console.error('[store] load failed:', error) // the database's own reason, for debugging
+    return set(() => ({ status: 'error' }))
+  }
   set(() => ({
     status: 'ready',
     sessions: (sessions.data as SessionRow[]).map(toSession),
